@@ -244,11 +244,18 @@ public:
   //! \brief Applies the Dirichlet BCs and constraints to the given vector.
   //! \param dofVec Degrees of freedom vector, length = NDOF
   //!
-  //! \details The fixed DOFs are zero, and the constrained DOFs satisfy their
-  //! constraint equations, with the values of their master DOFs in the vector.
-  //! This method is typically used with explicit time integration, and for
-  //! initial conditions.
+  //! \details The fixed DOFs are zero, and the constrained DOFs will satisfy
+  //! their associate constraint equations, using the master DOF values
+  //! from the given vector.
+  //! This method is typically used with explicit time integration,
+  //! and for initial conditions.
   bool applyDirichlet(Vector& dofVec) const;
+
+  //! \brief Applies a scaling to all vector components of given DOF-type.
+  //! \param dofVec Degrees of freedom vector, length = NDOF
+  //! \param[in] scaleFac The scaling factor to apply
+  //! \param[in] dofType Only scale DOF components of this type
+  void scaleVec(Vector& dofVec, Real scaleFac, char dofType = 'D') const;
 
   //! \brief Computes the dot-product of two vectors of length NDOF.
   //! \param[in] x The first vector of the dot-product

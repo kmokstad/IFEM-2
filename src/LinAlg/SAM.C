@@ -840,6 +840,23 @@ bool SAM::applyDirichlet (Vector& dofVec) const
 }
 
 
+void SAM::scaleVec (Vector& dofVec, Real scaleFac, char dofType) const
+{
+  if ((nodeType.empty() && dof_type.empty()) || dofType == 'A')
+    dofVec *= scaleFac; // All DOFs are of the same type, or consider all
+  else
+  {
+    // Consider only the dofType DOFs
+    int i, j, n = dofVec.size();
+    for (i = 0; i < nnod; i++)
+      if (nodeType.empty() || nodeType[i] == dofType)
+        for (j = madof[i]-1; j < madof[i+1]-1 && j < n; j++)
+          if (dof_type.empty() || dof_type[j] == dofType)
+            dofVec[j] *= scaleFac;
+  }
+}
+
+
 Real SAM::dot (const Vector& x, const Vector& y, char dofType) const
 {
   if ((nodeType.empty() && dof_type.empty()) || dofType == 'A')
