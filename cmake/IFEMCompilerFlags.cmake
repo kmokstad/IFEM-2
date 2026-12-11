@@ -9,6 +9,13 @@ if(CMAKE_BUILD_TYPE MATCHES "Release" AND IFEM_USE_NATIVE)
   endif(HAVE_MTUNE)
 endif()
 
+if(IFEM_USE_TSANITIZER)
+  check_cxx_compiler_flag("-fsanitize=thread" HAVE_SANITIZER)
+  if(HAVE_SANITIZER)
+    target_compile_options(IFEM PUBLIC -fsanitize=thread)
+  endif()
+endif()
+
 check_cxx_compiler_flag(-Wall HAS_WALL)
 if(HAS_WALL)
   target_compile_options(IFEM PUBLIC $<$<COMPILE_LANGUAGE:CXX>:-Wall>)
