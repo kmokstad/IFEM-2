@@ -32,6 +32,9 @@ ASMbase* ASM3D::create (ASM::Discretization discretization, unsigned char nf)
 ASMbase* ASM3D::create (ASM::Discretization discretization,
                         const CharVec& nf, bool mixedFEM)
 {
+  if (ASMmxBase::Type == ASMmxBase::LOWER_ORDER)
+    mixedFEM = true; // single basis of one order lower than the geometry
+
   switch (discretization) {
 
   case ASM::SuperElm:
