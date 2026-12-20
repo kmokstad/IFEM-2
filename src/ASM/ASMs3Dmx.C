@@ -32,17 +32,26 @@
 #include <exception>
 
 
-ASMs3Dmx::ASMs3Dmx (const CharVec& n_f)
-  : ASMs3D(std::accumulate(n_f.begin(),n_f.end(),0)), ASMmxBase(n_f)
+namespace
+{
+  //! \brief Convenience function for returning the sum of vector elements.
+  template<class T> T sum(const std::vector<T>& v)
+  {
+    return std::accumulate(v.begin(),v.end(),T(0));
+  }
+}
+
+
+ASMs3Dmx::ASMs3Dmx (const CharVec& n_f) : ASMs3D(sum(n_f)), ASMmxBase(n_f)
 {
 }
 
 
 ASMs3Dmx::ASMs3Dmx (const ASMs3Dmx& patch, const CharVec& n_f)
-  : ASMs3D(patch,std::accumulate(n_f.begin(),n_f.end(),0)), ASMmxBase(n_f),
-    m_basis(patch.m_basis)
+  : ASMs3D(patch,sum(n_f)), ASMmxBase(patch), m_basis(patch.m_basis)
 {
-  nb = patch.nb;
+  if (sum(n_f) > 0)
+    nfx = n_f;
 }
 
 
@@ -271,7 +280,7 @@ bool ASMs3Dmx::generateFEMTopology ()
     elem_size.push_back(it->order(0)*it->order(1)*it->order(2));
   }
 
-  nnod = std::accumulate(nb.begin(), nb.end(), 0u);
+  nnod = sum(nb);
   if (!nodeInd.empty() && !shareFE)
   {
     if (nodeInd.size() == nnod)
@@ -332,7 +341,7 @@ bool ASMs3Dmx::generateFEMTopology ()
         }
 
   const int firstItgElmNode = this->getFirstItgElmNode();
-  const size_t nElmNode = std::accumulate(elem_size.begin(),elem_size.end(),0u);
+  const size_t nElmNode = sum(elem_size);
 
   // Create nodal connectivities for bases
   auto&& enumerate_elem = [this,&iel](const Go::SplineVolume& spline,
@@ -1243,8 +1252,8 @@ int ASMs3Dmx::evalPoint (const double* xi, double* param, Vec3& X) const
 
 
 bool ASMs3Dmx::evalSolution (Matrix& sField, const Vector& locSol,
-                             const RealArray* gpar,
-                             bool regular, int, int nf) const
+                             const RealArray* gpar, bool regular,
+                             int, int nf1) const
 {
   // Evaluate the basis functions at all points
   std::vector<std::vector<Go::BasisPts>> splinex(m_basis.size());
@@ -1264,9 +1273,9 @@ bool ASMs3Dmx::evalSolution (Matrix& sField, const Vector& locSol,
   else
     return false;
 
-  std::vector<size_t> nc(std::max(nb.size(), nfx.size()), 0);
-  if (nf)
-    nc.front() = nf;
+  std::vector<size_t> nc(std::max(nb.size(), nfx.size()), 0u);
+  if (nf1)
+    nc.front() = nf1;
   else
     std::copy(nfx.begin(), nfx.end(), nc.begin());
 
@@ -1278,7 +1287,7 @@ bool ASMs3Dmx::evalSolution (Matrix& sField, const Vector& locSol,
 
   // Evaluate the primary solution field at each point
   size_t nPoints = splinex.front().size();
-  sField.resize(std::accumulate(nc.begin(),nc.end(),0u),nPoints);
+  sField.resize(sum(nc),nPoints);
   for (size_t i = 0; i < nPoints; i++)
   {
     size_t comp = 0;
@@ -1324,8 +1333,7 @@ bool ASMs3Dmx::evalSolutionPiola (Matrix& sField, const Vector& locSol,
                                            nfx.begin(), 0u);
   const size_t lenVel = nb[0] + nb[1] + nb[2];
   const size_t len = includeUnmapped ? lenAll : lenVel;
-  const size_t nFields = includeUnmapped
-                       ? std::accumulate(nfx.begin(), nfx.end(), 0) : 3;
+  const size_t nFields = includeUnmapped ? sum(nfx) : 3;
 
   if (locSol.size() != len && !(!includeUnmapped && locSol.size() == lenAll)) {
     std::cerr << "*** ASMs3Dmx::evalSolutionPiola: Unexpected solution size ("

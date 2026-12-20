@@ -168,32 +168,18 @@ public:
   //! \param[out] sField Solution field
   //! \param[in] locSol Solution vector local to current patch
   //! \param[in] gpar Parameter values of the result sampling points
-  //! \param[in] deriv Derivative order to return
-  //! \param[in] nf If nonzero, evaluates \a nf fields on first basis
-  //!
-  //! \details When \a regular is \e true, it is assumed that the parameter
-  //! value array \a gpar forms a regular tensor-product point grid of dimension
-  //! \a gpar[0].size() \a X \a gpar[1].size().
-  //! Otherwise, we assume that it contains the \a u and \a v parameters
-  //! directly for each sampling point.
+  //! \param[in] nf1 If nonzero, evaluates \a nf fields on first basis
   virtual bool evalSolution(Matrix& sField, const Vector& locSol,
                             const RealArray* gpar, bool,
-                            int deriv, int nf) const;
+                            int, int nf1) const;
 
   //! \brief Evaluates the primary solution field at the given points with Piola mapping.
   //! \param[out] sField Solution field
   //! \param[in] locSol Solution vector local to current patch
   //! \param[in] gpar Parameter values of the result sampling points
-  //! \param[in] regular Flag indicating how the sampling points are defined
   //! \param[in] includeUnmapped If \e true, include non-Piola mapped fields
-  //!
-  //! \details When \a regular is \e true, it is assumed that the parameter
-  //! value array \a gpar forms a regular tensor-product point grid of dimension
-  //! \a gpar[0].size() \a X \a gpar[1].size().
-  //! Otherwise, we assume that it contains the \a u and \a v parameters
-  //! directly for each sampling point.
   virtual bool evalSolutionPiola(Matrix& sField, const Vector& locSol,
-                                 const RealArray* gpar, bool regular,
+                                 const RealArray* gpar, bool,
                                  bool includeUnmapped) const;
 
   //! \brief Evaluates the secondary solution field at the given points.
@@ -203,11 +189,6 @@ public:
   //!
   //! \details The secondary solution is derived from the primary solution,
   //! which is assumed to be stored within the \a integrand for current patch.
-  //! When \a regular is \e true, it is assumed that the parameter value array
-  //! \a gpar forms a regular tensor-product point grid of dimension
-  //! \a gpar[0].size() \a X \a gpar[1].size().
-  //! Otherwise, we assume that it contains the \a u and \a v parameters
-  //! directly for each sampling point.
   virtual bool evalSolution(Matrix& sField, const IntegrandBase& integrand,
                             const RealArray* gpar, bool) const;
 

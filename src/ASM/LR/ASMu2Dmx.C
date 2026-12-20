@@ -38,20 +38,29 @@
 #include <utility>
 
 
+namespace
+{
+  //! \brief Convenience function for returning the sum of vector elements.
+  template<class T> T sum(const std::vector<T>& v)
+  {
+    return std::accumulate(v.begin(),v.end(),T(0));
+  }
+}
+
+
 ASMu2Dmx::ASMu2Dmx (unsigned char n_s, const CharVec& n_f)
-  : ASMu2D(n_s, *std::max_element(n_f.begin(),n_f.end())), ASMmxBase(n_f)
+  : ASMu2D(n_s,sum(n_f)), ASMmxBase(n_f)
 {
   threadBasis = nullptr;
 }
 
 
 ASMu2Dmx::ASMu2Dmx (const ASMu2Dmx& patch, const CharVec& n_f)
-  : ASMu2D(patch), ASMmxBase(n_f[0]==0?patch.nfx:n_f),
-    m_basis(patch.m_basis)
+  : ASMu2D(patch,sum(n_f)), ASMmxBase(patch), m_basis(patch.m_basis)
 {
   threadBasis = patch.threadBasis;
-  nfx = patch.nfx;
-  nb =  patch.nb;
+  if (sum(n_f) > 0)
+    nfx = n_f;
 }
 
 
@@ -120,7 +129,7 @@ void ASMu2Dmx::clear (bool retainGeometry)
 
 size_t ASMu2Dmx::getNoNodes (int basis) const
 {
-  if (basis > (int)nb.size() || basis < 1)
+  if (basis < 1 || basis > static_cast<int>(nb.size()))
     return this->ASMbase::getNoNodes(basis);
 
   return nb[basis-1];
@@ -129,11 +138,8 @@ size_t ASMu2Dmx::getNoNodes (int basis) const
 
 unsigned char ASMu2Dmx::getNoFields (int basis) const
 {
-  if (basis > (int)m_basis.size() || basis < 0)
-    basis = 0;
-
-  if (basis == 0)
-    return std::accumulate(nfx.begin(), nfx.end(), 0);
+  if (basis < 1 || basis > static_cast<int>(m_basis.size()))
+    return sum(nfx);
 
   return nfx[basis-1];
 }
@@ -141,13 +147,15 @@ unsigned char ASMu2Dmx::getNoFields (int basis) const
 
 unsigned char ASMu2Dmx::getNodalDOFs (size_t inod) const
 {
-  if (this->isLMn(inod)) return nLag;
+  if (this->isLMn(inod))
+    return nLag;
+
   size_t nbc=0;
   for (size_t i=0;i<nb.size();++i)
     if (inod <= (nbc+=nb[i]))
       return nfx[i];
 
-  return nfx[0];
+  return nfx.front();
 }
 
 
@@ -289,7 +297,7 @@ bool ASMu2Dmx::generateFEMTopology ()
   firstEl = gEl;
 
   nel = m_basis[itgBasis-1]->nElements();
-  nnod = std::accumulate(nb.begin(), nb.end(), 0);
+  nnod = sum(nb);
 
   myMLGE.resize(nel,0);
   myMLGN.resize(nnod);
@@ -1016,7 +1024,7 @@ bool ASMu2Dmx::integrate (Integrand& integrand,
 
 bool ASMu2Dmx::evalSolution (Matrix& sField, const Vector& locSol,
                              const RealArray* gpar, bool,
-                             int deriv, int nf) const
+                             int, int nf1) const
 {
   size_t nPoints = gpar[0].size();
   if (nPoints != gpar[1].size())
@@ -1024,14 +1032,14 @@ bool ASMu2Dmx::evalSolution (Matrix& sField, const Vector& locSol,
 
   Go::BasisPtsSf spline;
 
-  std::vector<size_t> nc(nfx.size(), 0);
-  if (nf)
-    nc[0] = nf;
+  std::vector<size_t> nc(nfx.size(), 0u);
+  if (nf1)
+    nc.front() = nf1;
   else
     std::copy(nfx.begin(), nfx.end(), nc.begin());
 
   // Evaluate the primary solution field at each point
-  sField.resize(std::accumulate(nc.begin(), nc.end(), 0), nPoints);
+  sField.resize(sum(nc),nPoints);
   for (size_t i = 0; i < nPoints; i++)
   {
     std::vector<int> els;
@@ -1085,8 +1093,7 @@ bool ASMu2Dmx::evalSolutionPiola (Matrix& sField, const Vector& locSol,
                                            nfx.begin(), 0u);
   const size_t lenVel = nb[0] + nb[1];
   const size_t len = includeUnmapped ? lenAll : lenVel;
-  const size_t nFields = includeUnmapped
-                       ? std::accumulate(nfx.begin(), nfx.end(), 0) : 2;
+  const size_t nFields = includeUnmapped ? sum(nfx) : 2;
 
   if (locSol.size() != len && !(!includeUnmapped && locSol.size() == lenAll)) {
     std::cerr << "*** ASMu2Dmx::evalSolutionPiola: Unexpected solution size ("
