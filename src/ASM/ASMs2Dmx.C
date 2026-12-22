@@ -400,22 +400,23 @@ bool ASMs2Dmx::generateFEMTopology ()
 bool ASMs2Dmx::connectPatch (int edge, ASM2D& neighbor, int nedge, bool revers,
                              int basis, bool coordCheck, int thick)
 {
-  ASMs2Dmx* neighMx = dynamic_cast<ASMs2Dmx*>(&neighbor);
-  if (!neighMx) return false;
+  ASMs2Dmx* npch = dynamic_cast<ASMs2Dmx*>(&neighbor);
+  if (!npch) return false;
 
-  size_t nb1 = 0, nb2 = 0;
-  for (size_t i = 1; i <= nb.size(); i++) {
-    if (basis == 0 ? this->isContinuousBasis(i) : i == static_cast<size_t>(basis))
-      if (!this->connectBasis(edge,*neighMx,nedge,revers,i,nb1,nb2,
-                              coordCheck,thick))
-        return false;
+  bool ok = true;
+  size_t n1 = 0, n2 = 0;
+  for (size_t b = 1; b <= nb.size() && ok; b++)
+  {
+    if ((basis == 0 && this->isContinuousBasis(b)) ||
+        b == static_cast<size_t>(basis) || myType == ASMmxBase::LOWER_ORDER)
+      ok = this->connectBasis(edge,*npch,nedge,revers,b,n1,n2,coordCheck,thick);
 
-    nb1 += nb[i-1];
-    nb2 += neighMx->nb[i-1];
+    n1 += this->getNoNodes(b);
+    n2 += npch->getNoNodes(b);
   }
 
-  this->addNeighbor(neighMx);
-  return true;
+  this->addNeighbor(npch);
+  return ok;
 }
 
 

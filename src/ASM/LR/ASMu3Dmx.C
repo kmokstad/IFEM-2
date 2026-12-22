@@ -347,7 +347,7 @@ bool ASMu3Dmx::integrate (Integrand& integrand,
   if (myCache.empty()) {
     myCache.emplace_back(std::make_unique<BasisFunctionCache>(*this, myType != SUBGRID));
     const BasisFunctionCache& c = static_cast<const BasisFunctionCache&>(*myCache.front());
-    for (size_t b = 2; b <= this->getNoBasis(); ++b)
+    for (size_t b = 2; b <= m_basis.size(); b++)
       myCache.emplace_back(std::make_unique<BasisFunctionCache>(c,b));
     if (separateGeometry)
       myCache.emplace_back(std::make_unique<BasisFunctionCache>(c,ASM::GEOMETRY_BASIS));
@@ -1194,18 +1194,17 @@ void ASMu3Dmx::getElementsAt (const RealArray& param,
 bool ASMu3Dmx::connectPatch (int face, ASM3D& neighbor, int nface, int norient,
                              int basis, bool coordCheck, int thick)
 {
-  ASMu3Dmx* neighMx = dynamic_cast<ASMu3Dmx*>(&neighbor);
-  if (!neighMx) return false;
+  ASMu3Dmx* npch = dynamic_cast<ASMu3Dmx*>(&neighbor);
+  if (!npch) return false;
 
-  for (size_t i = 1; i <= m_basis.size(); i++)
-    if (basis == 0 ? this->isContinuousBasis(i)
-                   : i == static_cast<size_t>(basis))
-      if (!this->connectBasis(face,*neighMx,nface,norient,i,0,0,
-                              coordCheck,thick))
-        return false;
+  bool ok = true;
+  for (size_t b = 1; b <= m_basis.size() && ok; b++)
+    if ((basis == 0 && this->isContinuousBasis(b)) ||
+        b == static_cast<size_t>(basis) || myType == ASMmxBase::LOWER_ORDER)
+      ok = this->connectBasis(face,*npch,nface,norient,b,0,0,coordCheck,thick);
 
-  this->addNeighbor(neighMx);
-  return true;
+  this->addNeighbor(npch);
+  return ok;
 }
 
 
@@ -1214,9 +1213,8 @@ void ASMu3Dmx::getBoundaryNodes (int lIndex, IntVec& nodes, int basis,
 {
   if (basis > 0)
     this->ASMu3D::getBoundaryNodes(lIndex,nodes,basis,thick,orient,local);
-  else
-    for (size_t b = 1; b <= this->getNoBasis(); b++)
-      this->ASMu3D::getBoundaryNodes(lIndex,nodes,b,thick,orient,local);
+  else for (size_t b = 1; b <= m_basis.size(); b++)
+    this->ASMu3D::getBoundaryNodes(lIndex,nodes,b,thick,orient,local);
 }
 
 

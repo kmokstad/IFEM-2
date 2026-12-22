@@ -406,28 +406,29 @@ bool ASMs3Dmx::generateFEMTopology ()
 bool ASMs3Dmx::connectPatch (int face, ASM3D& neighbor, int nface, int norient,
                              int basis, bool coordCheck, int thick)
 {
-  ASMs3Dmx* neighMx = dynamic_cast<ASMs3Dmx*>(&neighbor);
-  if (!neighMx) return false;
+  ASMs3Dmx* npch = dynamic_cast<ASMs3Dmx*>(&neighbor);
+  if (!npch) return false;
 
   if (swapW && face > 4) // Account for swapped parameter direction
     face = 11-face;
 
-  if (neighMx->swapW && nface > 4) // Account for swapped parameter direction
+  if (npch->swapW && nface > 4) // Account for swapped parameter direction
     nface = 11-nface;
 
-  size_t nb1 = 0, nb2 = 0;
-  for (size_t i = 1; i <= nb.size(); i++) {
-    if (basis == 0 ? this->isContinuousBasis(i) : i == static_cast<size_t>(basis))
-      if (!this->connectBasis(face,*neighMx,nface,norient,i,nb1,nb2,
-                              coordCheck,thick))
-        return false;
+  bool ok = true;
+  size_t n1 = 0, n2 = 0;
+  for (size_t b = 1; b <= nb.size() && ok; b++)
+  {
+    if ((basis == 0 && this->isContinuousBasis(b)) ||
+        b == static_cast<size_t>(basis) || myType == ASMmxBase::LOWER_ORDER)
+      ok = this->connectBasis(face,*npch,nface,norient,b,n1,n2,coordCheck,thick);
 
-    nb1 += nb[i-1];
-    nb2 += neighMx->nb[i-1];
+    n1 += this->getNoNodes(b);
+    n2 += npch->getNoNodes(b);
   }
 
-  this->addNeighbor(neighMx);
-  return true;
+  this->addNeighbor(npch);
+  return ok;
 }
 
 
